@@ -271,8 +271,18 @@ class TestDexhandV2E2E(unittest.TestCase):
                 hs = socket.create_connection(("127.0.0.1", a_port), timeout=2.0)
                 hs.sendall(f"POST /api/v1/cmd/preset HTTP/1.1\r\nHost: 127.0.0.1:{a_port}\r\nAuthorization: Bearer {ephemeral_tok}\r\nContent-Length: 100\r\n\r\n".encode("ascii"))
                 held_sockets.append(hs)
-            time.sleep(0.1)
-            self.assertEqual(_http_req(a_url, "/api/v1/state", extra_headers={"Authorization": "Bearer " + ephemeral_tok})[0], 503)
+            # The SSE stream above releases its connection slot asynchronously, and the accept loop hands
+            # out connections one select cycle at a time, so a fixed sleep races the saturation we mean to
+            # assert. Poll for the 503 instead of assuming a timing.
+            deadline = time.monotonic() + 3.0
+            status = None
+            while time.monotonic() < deadline:
+                status = _http_req(a_url, "/api/v1/state", extra_headers={"Authorization": "Bearer " + ephemeral_tok})[0]
+                if status == 503:
+                    break
+                time.sleep(0.02)
+            self.assertEqual(status, 503)
+
             self.assertEqual(
                 _http_req(a_url, "/api/v1/cmd/estop", method="POST", body={}, extra_headers={"Authorization": "Bearer " + ephemeral_tok})[0],
                 200,
@@ -374,6 +384,45 @@ class TestDexhandV2E2E(unittest.TestCase):
         with mock.patch.object(socket, "AF_CAN", None, create=True):
             rc = cli_main(["serve", "--backend", "socketcan", "--iface", "can0", "--port", "0"])
         self.assertEqual(rc, 2)
+
+    def test_06_sse_client_hangup_releases_its_stream_and_connection_slot(self) -> None:
+        tok = secrets.token_hex(12)
+        srv = create_dexhand_server(host="127.0.0.1", port=0, backend="loopback", auth_token=tok, max_connections=4)
+        port = srv.server_address[1]
+        url = f"http://127.0.0.1:{port}"
+        th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        th.start()
+
+        def _open_stream() -> int:
+            req = urllib.request.Request(f"{url}/api/v1/events?hz=1", headers={"Authorization": "Bearer " + tok})
+            try:
+                with urllib.request.urlopen(req, timeout=2.0) as resp:
+                    resp.readline()
+                    return resp.status
+            except urllib.error.HTTPError as exc:
+                return exc.code
+            except (urllib.error.URLError, OSError):
+                return 0
+
+        try:
+            # hz=1 leaves a full second between frames, so a stream worker that only notices a hang-up on
+            # its next write would keep the single stream slot for that whole second.
+            self.assertEqual(_open_stream(), 200)
+            t0 = time.monotonic()
+            reopened = None
+            while time.monotonic() - t0 < 0.5:
+                code = _open_stream()
+                if code == 200:
+                    reopened = time.monotonic() - t0
+                    break
+                time.sleep(0.01)
+            self.assertIsNotNone(reopened, "a closed SSE client kept its stream slot for the whole frame period")
+        finally:
+            srv.shutdown()
+            srv.backend.stop()
+            srv.server_close()
+            th.join(timeout=3.0)
+
 
 
 if __name__ == "__main__":

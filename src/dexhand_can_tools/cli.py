@@ -4,13 +4,40 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
 
 from .candump_diag import diagnose_candump_lines, replay_candump_lines
+from .export import EXPORT_FORMATS, export_capture
 from .protocol import FingerCommand, decode_finger_command, encode_finger_command
 from .server import create_dexhand_server
+
+REPLAY_DEFAULT_MAX_EVENTS = 500
+
+
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {text!r}")
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"expected a positive integer >= 1, got {value}")
+    return value
+
+
+def _write_stdout(text: str) -> None:
+    """Write payload text to stdout, tolerating a closed pipe (`| head`) without a traceback."""
+    try:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+    except BrokenPipeError:
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except OSError:
+            pass
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -38,6 +65,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_diag.add_argument("--max-temp-c", type=float, default=75.0)
     p_diag.add_argument("--max-current-ma", type=float, default=2500.0)
     p_diag.add_argument("--check-drops", action="store_true", help="Flag uint8 sequence gaps/duplicates as dropped-frame faults")
+    p_diag.add_argument(
+        "--check-stalls",
+        action="store_true",
+        help="Audit each finger channel separately, so one dead sensor on a reporting node is flagged",
+    )
+    p_diag.add_argument(
+        "--max-finger-gap-ms",
+        type=float,
+        default=None,
+        help="Per-finger channel silence window in ms (default: 6 x --max-gap-ms; implies --check-stalls)",
+    )
     p_diag.add_argument("--strict", action="store_true", help="Exit 1 when any CAN anomaly or CRC fault is found")
 
     p_rep = sub.add_parser("replay", help="Replay a SocketCAN candump log into a per-finger timeline + drop/over-current report.")
@@ -45,7 +83,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_rep.add_argument("--max-gap-ms", type=float, default=100.0)
     p_rep.add_argument("--max-temp-c", type=float, default=75.0)
     p_rep.add_argument("--max-current-ma", type=float, default=2500.0)
+    p_rep.add_argument(
+        "--max-events",
+        type=_positive_int,
+        default=REPLAY_DEFAULT_MAX_EVENTS,
+        help=f"Maximum timeline entries to return (default: {REPLAY_DEFAULT_MAX_EVENTS}; the report says how many were omitted)",
+    )
+    p_rep.add_argument("--all-events", action="store_true", help="Return the complete timeline regardless of --max-events")
     p_rep.add_argument("--strict", action="store_true", help="Exit 1 when any diagnostic fault is found")
+
+    p_exp = sub.add_parser("export", help="Convert a candump capture into CSV or JSONL rows for plotting and diffing.")
+    p_exp.add_argument("--dump", type=Path, required=True)
+    p_exp.add_argument("--format", choices=list(EXPORT_FORMATS), default="csv", help="Output format (default: csv)")
+    p_exp.add_argument("--out", type=Path, default=None, help="Write to this file instead of stdout")
 
     sub.add_parser("roundtrip-demo", help="Run a deterministic in-memory CAN command encode/decode CRC-8 check.")
 
@@ -73,7 +123,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
             actual_host, actual_port = server.server_address[:2]
             print(
-                f"[dexhand-can v2.0.0] backend={args.backend} iface={args.iface} node={args.node_id} "
+                f"[dexhand-can v2.1.0] backend={args.backend} iface={args.iface} node={args.node_id} "
                 f"read_only={server.backend.read_only} auth_required={bool(server.auth_token)} "
                 f"listening on http://{actual_host}:{actual_port}",
                 flush=True,
@@ -108,12 +158,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0 if decoded == cmd else 1
 
         lines = args.dump.read_text(encoding="utf-8").splitlines()
+        if args.cmd == "export":
+            text, summary = export_capture(lines, fmt=args.format, source=str(args.dump))
+            if args.out is not None:
+                args.out.write_text(text, encoding="utf-8", newline="")
+                print(json.dumps(summary, indent=2))
+            else:
+                _write_stdout(text)
+            return 0
         if args.cmd == "replay":
             rep = replay_candump_lines(
                 lines,
                 max_heartbeat_gap_ms=args.max_gap_ms,
                 max_temp_c=args.max_temp_c,
                 max_current_ma=args.max_current_ma,
+                max_events=None if args.all_events else args.max_events,
             )
         else:
             rep = diagnose_candump_lines(
@@ -122,9 +181,12 @@ def main(argv: Optional[List[str]] = None) -> int:
                 max_temp_c=args.max_temp_c,
                 max_current_ma=args.max_current_ma,
                 check_seq_drops=args.check_drops,
+                check_finger_stalls=args.check_stalls or args.max_finger_gap_ms is not None,
+                max_finger_gap_ms=args.max_finger_gap_ms,
             )
+
     except (ValueError, RuntimeError, OverflowError, OSError, UnicodeDecodeError) as exc:
-        print(json.dumps({"schema": "guma_dexhand_can_cli/2.0.0", "passed": False, "error": str(exc)}, indent=2))
+        print(json.dumps({"schema": "guma_dexhand_can_cli/2.1.0", "passed": False, "error": str(exc)}, indent=2))
         return 2 if args.cmd == "serve" else 1
 
     print(json.dumps(rep, indent=2))

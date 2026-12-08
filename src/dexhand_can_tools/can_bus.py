@@ -138,7 +138,7 @@ class CanHandBackend:
 
     def export_candump(self, limit: int = 200) -> str:
         frames = self.get_frames(limit=limit)
-        lines = [f"# dexhand-can-protocol-tools v2.0.0 capture ({self.backend_name} {self.iface} node={self.node_id})"]
+        lines = [f"# dexhand-can-protocol-tools v2.1.0 capture ({self.backend_name} {self.iface} node={self.node_id})"]
         lines.extend(f["candump"] for f in frames)
         return "\n".join(lines) + "\n"
 
