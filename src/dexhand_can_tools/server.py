@@ -7,6 +7,8 @@ import io
 import ipaddress
 import json
 import secrets
+import select
+import socket
 import threading
 import time
 from http import HTTPStatus
@@ -392,7 +394,7 @@ class DexhandRequestHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/v1/health":
             h = backend.get_health()
-            h["version"] = "2.0.0"
+            h["version"] = "2.1.0"
             h["auth_required"] = bool(srv.auth_token)
             self._send_json(200, h)
             return
@@ -536,11 +538,39 @@ class DexhandRequestHandler(BaseHTTPRequestHandler):
                 line = f"data: {json.dumps(srv.backend.get_state(), ensure_ascii=True, allow_nan=False)}\n\n"
                 self.wfile.write(line.encode("utf-8"))
                 self.wfile.flush()
-                srv.shutdown_event.wait(period)
+                if self._wait_frame_period(srv, period):
+                    return
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
             return
         finally:
             srv._stream_sem.release()
+
+    def _wait_frame_period(self, srv: DexhandHTTPServer, period: float) -> bool:
+        """Sleep one streaming period in short slices. Returns True when the peer hung up or the server is stopping.
+
+        A stream client that goes away must not keep its ordinary connection slot until the next frame is
+        due: at hz=1 that is a whole second in which the pool looks saturated and the E-stop fast-lane
+        carries traffic it should not have to. Poll the socket instead of sleeping through the period.
+        """
+        slice_s = min(period, 0.05)
+        waited = 0.0
+        while waited < period:
+            if srv.shutdown_event.is_set():
+                return True
+            slice_s = min(slice_s, period - waited)
+            try:
+                readable, _, _ = select.select([self.connection], [], [], slice_s)
+            except (OSError, ValueError):
+                return True
+            if readable:
+                try:
+                    if self.connection.recv(1, socket.MSG_PEEK) == b"":
+                        return True
+                except (TimeoutError, OSError):
+                    return True
+            waited += slice_s
+        return srv.shutdown_event.is_set()
+
 
 
 def create_dexhand_server(

@@ -1,6 +1,6 @@
 <div align="center">
   <h1>灵巧手 CAN 2.0 与 SocketCAN 协议工具箱（<code>dexhand-can-protocol-tools</code>）</h1>
-  <p><strong>支持真实 Linux SocketCAN（<code>can0</code>/<code>vcan0</code>）与零依赖环回 CAN 2.0A/2.0B 编解码、浏览器交互式 6-DOF 灵巧手抓握测试台、以及 <code>candump</code> 回放与过流/丢帧诊断器。</strong></p>
+  <p><strong>支持真实 Linux SocketCAN（<code>can0</code>/<code>vcan0</code>）与零依赖环回 CAN 2.0A/2.0B 编解码、浏览器交互式 6-DOF 灵巧手抓握测试台、以及 <code>candump</code> 回放、过流/丢帧诊断、单指通道审计与 CSV/JSONL 导出。</strong></p>
   <p>
     <a href="README.md">🌎 English</a> |
     <span>🇨🇳 <strong>简体中文</strong></span>
@@ -61,6 +61,39 @@ dexhand-can diagnose --dump examples/synthetic_hand_candump.log --check-drops --
 dexhand-can replay --dump examples/synthetic_hand_candump.log --strict
 python3 -IB -m unittest discover -s tests -v
 ```
+
+### 单指通道诊断
+
+`0x300+node` 遥测每帧只携带一路手指，因此按节点做心跳检查时，五路仍在上报的手会让整只“看起来健康”，
+即使某一通道已经失效。`--check-stalls` 会按 `(iface, node, finger)` 逐通道审计：捕获过程中静默的通道报
+`FINGER_HEARTBEAT_GAP`，到捕获结束时仍无上报的通道报 `FINGER_SILENT_AT_END`。默认窗口为
+`6 x --max-gap-ms`（一个完整轮转周期），因此健康的轮转节点不会被误报：
+
+```bash
+dexhand-can diagnose --dump live_capture.log --check-stalls --strict
+dexhand-can diagnose --dump live_capture.log --check-stalls --max-finger-gap-ms 250
+```
+
+报告中还包含 `streams` 通道表（每通道帧数、首末毫秒、最大间隔、最后角度/电流/温度/序号）、
+`capture_duration_ms` 与 `fault_code_counts`，长捕获无需逐帧翻阅。`replay` 会执行同样的审计并放在
+`diagnostics` 字段中。
+
+### CSV / JSONL 导出
+
+```bash
+dexhand-can export --dump live_capture.log --out capture.csv
+dexhand-can export --dump live_capture.log --format jsonl --out capture.jsonl
+```
+
+CSV 采用 `#` 注释头与 LF 换行，`t_ms` 相对首帧，可直接用
+`pandas.read_csv("capture.csv", comment="#")` 读取；头部中的 `skipped_lines` 与 `undecodable_frames`
+明确说明哪些行没有成为数据行，而不是悄悄丢弃。
+
+### 时间线长度
+
+`replay` 默认最多返回 500 条事件，并如实报告 `events_decoded` / `events_returned` / `events_omitted` /
+`timeline_truncated`。需要完整时间线时使用 `--max-events N` 或 `--all-events`。
+
 
 ## 开源协议与维护方
 

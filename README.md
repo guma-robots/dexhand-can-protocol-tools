@@ -1,6 +1,6 @@
 <div align="center">
   <h1>DexHand CAN 2.0 &amp; SocketCAN Protocol Tools (<code>dexhand-can-protocol-tools</code>)</h1>
-  <p><strong>Linux SocketCAN (<code>can0</code>/<code>vcan0</code>) &amp; zero-dependency loopback CAN 2.0A/2.0B frame codec, interactive 6-DOF browser dexterous hand testbench, and <code>candump</code> replay / over-current / dropped-frame diagnoser.</strong></p>
+  <p><strong>Linux SocketCAN (<code>can0</code>/<code>vcan0</code>) &amp; zero-dependency loopback CAN 2.0A/2.0B frame codec, interactive 6-DOF browser dexterous hand testbench, and <code>candump</code> replay / over-current / dropped-frame diagnoser with per-finger channel audit and CSV/JSONL export.</strong></p>
   <p>
     <span>🌎 <strong>English</strong></span> |
     <a href="README_zh.md">🇨🇳 简体中文</a>
@@ -71,6 +71,42 @@ dexhand-can replay --dump examples/synthetic_hand_candump.log --strict
 # Run full unit + SocketCAN struct + localhost HTTP/SSE E2E test suite
 python3 -IB -m unittest discover -s tests -v
 ```
+
+### Per-finger channel audit
+
+`0x300+node` telemetry is one frame per finger, so a node-level heartbeat check sees a hand that keeps
+reporting five fingers as perfectly healthy even when one channel has died. `--check-stalls` audits every
+`(iface, node, finger)` stream on its own and reports a channel that goes silent inside the capture
+(`FINGER_HEARTBEAT_GAP`) or one that is already silent when the capture ends (`FINGER_SILENT_AT_END`).
+The window defaults to `6 x --max-gap-ms`, one full round-robin cycle, so a healthy node is never flagged:
+
+```bash
+dexhand-can diagnose --dump live_capture.log --check-stalls --strict
+dexhand-can diagnose --dump live_capture.log --check-stalls --max-finger-gap-ms 250
+```
+
+Every report also carries a `streams` table (frame count, first/last millisecond, worst gap, last angle,
+current, temperature and sequence per channel) plus `capture_duration_ms` and `fault_code_counts`, so a
+long capture can be read without scrolling through every frame. `replay` runs the same audit and exposes it
+under `diagnostics`.
+
+### CSV / JSONL export
+
+```bash
+dexhand-can export --dump live_capture.log --out capture.csv
+dexhand-can export --dump live_capture.log --format jsonl --out capture.jsonl
+```
+
+CSV output is `#`-commented, uses LF line endings, and `t_ms` is relative to the capture's first frame, so
+`pandas.read_csv("capture.csv", comment="#")` reads it directly. The header's `skipped_lines` and
+`undecodable_frames` counts say exactly what did not become a row instead of dropping it silently.
+
+### Timeline length
+
+`replay` returns at most 500 timeline entries by default and never pretends otherwise: `events_decoded`,
+`events_returned`, `events_omitted` and `timeline_truncated` are in the report. Use `--max-events N` or
+`--all-events` when a full capture is what you want.
+
 
 ## ⚠️ Hardware Safety Note
 

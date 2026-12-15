@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dexhand-can-protocol-tools"
-version = "2.0.0"
-description = "Linux SocketCAN (can0/vcan0) and zero-dependency loopback CAN 2.0A/2.0B codec, interactive browser dexterous hand testbench, and candump replay/fault diagnoser."
+version = "2.1.0"
+description = "Linux SocketCAN (can0/vcan0) and zero-dependency loopback CAN 2.0A/2.0B codec, interactive browser dexterous hand testbench, and candump replay/fault diagnoser with per-finger channel audit and CSV/JSONL export."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
