@@ -115,3 +115,15 @@ CSV output is `#`-commented, uses LF line endings, and `t_ms` is relative to the
 ## License &amp; Maintainer
 
 Released under the [MIT License](LICENSE) (see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)). Maintained by [GUMA Robots](https://www.lllrobots.com/en/opensource-hub.html) (`上海鼓马机器人有限公司`).
+
+<!-- GUMA-DOCS-CROSSLINK:BEGIN -->
+## Field Troubleshooting & Open-Source Companion Docs
+
+- **G1 EDU SDK2 DDS Timeout & Silent `rt/lowstate` Fixes**: https://guma-robots.github.io/docs/g1-edu-sdk2-dds-timeout/
+- **Go2 Wi-Fi/AP vs Wired Ethernet SDK2 Routing Conflicts**: https://guma-robots.github.io/docs/go2-wifi-ap-vs-ethernet-sdk2/
+- **ROS 2 & CycloneDDS 6-Trap Error Reference**: https://guma-robots.github.io/docs/cyclonedds-errors/
+- **48-Point Pre-Owned Unitree Inspection (`NJ-01..NJ-48`)**: https://guma-robots.github.io/docs/48-point-used-inspection/
+- **Interactive Developer Hub**: https://guma-robots.github.io/
+- **Hugging Face Sim2Real Preflight Bench**: https://huggingface.co/datasets/zbr/unitree-sim2real-preflight-bench
+- **Hardware Quote / Lab Support**: https://www.lllrobots.com/en/contact.html?utm_source=github&utm_medium=readme_crosslink&utm_campaign=dexhand-can-protocol-tools
+<!-- GUMA-DOCS-CROSSLINK:END -->
