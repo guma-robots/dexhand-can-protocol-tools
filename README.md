@@ -1,3 +1,9 @@
+<!-- JIFUBAO_TOP_DESK:START -->
+> **Overseas New Unitree / Event Rental (EXW-DDP, custom quote · `400-160-6010`)**: [**Wholesale Quote**](https://www.lllrobots.com/en/wholesale-quote.html?utm_source=github&utm_medium=readme_top15&utm_campaign=dexhand-can-protocol-tools) | [**Event Rental**](https://www.lllrobots.com/en/services/robot-rental.html?utm_source=github&utm_medium=readme_top15&utm_campaign=dexhand-can-protocol-tools) *(H1-2/H2/H2-X for research & static display only; stage choreography uses G1/R1)*
+> **48-Pt Inspected Used Unitree Export (`400-110-1606`)**: [**JiFuBao (`robotandpet.com`)**](https://robotandpet.com/guides/brand-unitree.html?utm_source=github&utm_medium=readme_top15&utm_campaign=dexhand-can-protocol-tools) — live Shanghai bench-test video & battery health logs
+> **Custom Enterprise Dev & Shanghai Tech Tour**: [**DexHand Manipulation, Lab Experiments & DAQ Center**](https://www.lllrobots.com/daq.html?utm_source=github&utm_medium=readme_top15&utm_campaign=dexhand-can-protocol-tools) | [**Book Shanghai Showroom / Overseas Tech Tour**](https://www.lllrobots.com/en/shanghai-showroom.html?utm_source=github&utm_medium=readme_top15&utm_campaign=dexhand-can-protocol-tools)
+<!-- JIFUBAO_TOP_DESK:END -->
+
 <div align="center">
   <h1>DexHand CAN 2.0 &amp; SocketCAN Protocol Tools (<code>dexhand-can-protocol-tools</code>)</h1>
   <p><strong>Linux SocketCAN (<code>can0</code>/<code>vcan0</code>) &amp; zero-dependency loopback CAN 2.0A/2.0B frame codec, interactive 6-DOF browser dexterous hand testbench, and <code>candump</code> replay / over-current / dropped-frame diagnoser with per-finger channel audit and CSV/JSONL export.</strong></p>
