@@ -16,6 +16,19 @@
   </p>
 </div>
 
+
+<!-- R46_2026_VISUAL_HERO:START -->
+<div align="center">
+  <table>
+    <tr>
+      <td width="50%" align="center"><img src="https://www.lllrobots.com/assets/media/real_20261218_g1_box_carry.webp" alt="Unitree G1 manipulation and dexterous hand workflow 2026"><br><sub><strong>2026 Real Hardware Field Clip</strong> · <a href="https://www.lllrobots.com/studio-demo/?utm_source=github&utm_medium=readme_r46&utm_campaign=dexhand-can-protocol-tools">Robots Studio Sandbox</a></sub></td>
+      <td width="50%" align="center"><img src="https://www.lllrobots.com/assets/media/real_20261218_illumina_ciie_show.webp" alt="Unitree commercial exhibition fleet hardware 2026"><br><sub><strong>Live Fleet &amp; 48-Pt Used Check</strong> · <a href="https://robotandpet.com/en/guides/48-point-video-inspection.html?utm_source=github&utm_medium=readme_r46&utm_campaign=dexhand-can-protocol-tools">JiFuBao 48-Pt Audit</a></sub></td>
+    </tr>
+  </table>
+  <p><strong>30-Second Quickstart:</strong> <code>pip install --no-deps git+https://github.com/guma-robots/dexhand-can-protocol-tools.git@v2.0.0 && dexhand-can serve --backend loopback --port 8877</code></p>
+  <p><a href="https://www.lllrobots.com/daq-demo/?utm_source=github&utm_medium=readme_r46&utm_campaign=dexhand-can-protocol-tools"><strong>Open DAQ Center (No Login)</strong></a> · <a href="https://www.lllrobots.com/motion-demo/?utm_source=github&utm_medium=readme_r46&utm_campaign=dexhand-can-protocol-tools"><strong>Motion Studio Demo</strong></a> · <a href="https://www.lllrobots.com/en/contact.html?utm_source=github&utm_medium=readme_r46&utm_campaign=dexhand-can-protocol-tools"><strong>GUMA Fleet Quote</strong></a> · <a href="https://robotandpet.com/en/?utm_source=github&utm_medium=readme_r46&utm_campaign=dexhand-can-protocol-tools"><strong>JiFuBao Used Catalog</strong></a></p>
+</div>
+<!-- R46_2026_VISUAL_HERO:END -->
 ## ⚡ 3-Second Quickstart (Loopback CAN Bus + Browser Hand Testbench)
 
 Pure Python `3.10+` standard library (`dependencies = []`, zero Node/React build step):
